@@ -2,13 +2,13 @@
 
 import { useRef, useMemo } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { useGLTF, Float, Cloud, Trail, Sparkles } from "@react-three/drei";
+import { useGLTF, Float, Trail, Sparkles } from "@react-three/drei";
 import * as THREE from "three";
 
 const SUN_POSITION = new THREE.Vector3(1.4, 1.6, -1.0);
 const SUN_HEAT_RADIUS = 1.45;
 
-// 1. WIND ELEMENTAL CURSOR (White Wind + 2 Ethereal Light Strands)
+// 1. WIND ELEMENTAL CURSOR
 function WindElementalCursor() {
   const targetRef = useRef<THREE.Mesh>(null!);
   const cyanStrandRef = useRef<THREE.Mesh>(null!);
@@ -21,42 +21,34 @@ function WindElementalCursor() {
     const y = (state.pointer.y * viewport.height) / 2;
 
     if (targetRef.current) {
-      targetRef.current.position.lerp(new THREE.Vector3(x, y, 1.8), 0.22);
+      targetRef.current.position.lerp(new THREE.Vector3(x, y, 1.8), 0.18);
     }
 
-    // Offset the 2 light strands to weave around the main white wind stream
     if (cyanStrandRef.current) {
-      const offsetX = Math.sin(time * 6) * 0.12;
-      const offsetY = Math.cos(time * 6) * 0.12;
+      const offsetX = Math.sin(time * 5) * 0.12;
+      const offsetY = Math.cos(time * 5) * 0.12;
       cyanStrandRef.current.position.lerp(
         new THREE.Vector3(x + offsetX, y + offsetY, 1.7),
-        0.18
+        0.14
       );
     }
 
     if (pinkStrandRef.current) {
-      const offsetX = Math.sin(time * 6 + Math.PI) * 0.12;
-      const offsetY = Math.cos(time * 6 + Math.PI) * 0.12;
+      const offsetX = Math.sin(time * 5 + Math.PI) * 0.12;
+      const offsetY = Math.cos(time * 5 + Math.PI) * 0.12;
       pinkStrandRef.current.position.lerp(
         new THREE.Vector3(x + offsetX, y + offsetY, 1.7),
-        0.18
+        0.14
       );
     }
   });
 
   return (
     <group>
-      {/* Main Core White Wind Stream */}
       <mesh ref={targetRef} position={[0, 0, 1.8]}>
         <sphereGeometry args={[0.01, 8, 8]} />
         <meshBasicMaterial color="#FFFFFF" transparent opacity={0} />
-
-        <Trail
-          width={2.8}
-          length={16}
-          color={new THREE.Color("#FFFFFF")}
-          attenuation={(t) => t * t * t}
-        >
+        <Trail width={2.5} length={16} color={new THREE.Color("#FFFFFF")} attenuation={(t) => t * t * t}>
           <mesh visible={false}>
             <sphereGeometry args={[0.01, 8, 8]} />
             <meshBasicMaterial />
@@ -64,17 +56,10 @@ function WindElementalCursor() {
         </Trail>
       </mesh>
 
-      {/* Colorful Light Strand 1: Electric Cyan */}
       <mesh ref={cyanStrandRef} position={[0, 0, 1.7]}>
         <sphereGeometry args={[0.01, 8, 8]} />
         <meshBasicMaterial color="#80E5FF" transparent opacity={0} />
-
-        <Trail
-          width={1.2}
-          length={12}
-          color={new THREE.Color("#80E5FF")}
-          attenuation={(t) => t * t}
-        >
+        <Trail width={1.2} length={12} color={new THREE.Color("#80E5FF")} attenuation={(t) => t * t}>
           <mesh visible={false}>
             <sphereGeometry args={[0.01, 8, 8]} />
             <meshBasicMaterial />
@@ -82,17 +67,10 @@ function WindElementalCursor() {
         </Trail>
       </mesh>
 
-      {/* Colorful Light Strand 2: Ethereal Pink */}
       <mesh ref={pinkStrandRef} position={[0, 0, 1.7]}>
         <sphereGeometry args={[0.01, 8, 8]} />
         <meshBasicMaterial color="#FFD1DC" transparent opacity={0} />
-
-        <Trail
-          width={1.2}
-          length={12}
-          color={new THREE.Color("#FFD1DC")}
-          attenuation={(t) => t * t}
-        >
+        <Trail width={1.2} length={12} color={new THREE.Color("#FFD1DC")} attenuation={(t) => t * t}>
           <mesh visible={false}>
             <sphereGeometry args={[0.01, 8, 8]} />
             <meshBasicMaterial />
@@ -110,7 +88,7 @@ function VolumetricSun() {
   useFrame((state) => {
     if (sunGroupRef.current) {
       const time = state.clock.elapsedTime;
-      const scale = 1 + Math.sin(time * 1.8) * 0.02;
+      const scale = 1 + Math.sin(time * 1.5) * 0.015;
       sunGroupRef.current.scale.set(scale, scale, scale);
     }
   });
@@ -137,7 +115,7 @@ function VolumetricSun() {
   );
 }
 
-// 3. HOT AIR BALLOONS (No particle specks/bees)
+// 3. HOT AIR BALLOONS
 const BALLOON_PALETTES = [
   { main: "#E63946", accent: "#F1F2EB" },
   { main: "#1D3557", accent: "#FFB703" },
@@ -287,7 +265,6 @@ function InteractiveBalloonInstance({
         <meshStandardMaterial color="#8D5B4C" roughness={0.8} />
       </mesh>
 
-      {/* Smoke & fire ONLY triggers when ignited by the sun */}
       {isBurning.current && (
         <group position={[0, 1.0, 0]}>
           <Sparkles count={50} scale={[1.5, 3.0, 1.5]} size={10} speed={1.5} opacity={0.7} color="#222222" />
@@ -370,7 +347,7 @@ function DoveFlock() {
   );
 }
 
-// 5. 3D CLOUD MODEL
+// 5. 3D GLTF CLOUD MODEL
 function CloudModel() {
   const { scene } = useGLTF("/cloud.glb");
 
@@ -390,57 +367,79 @@ function CloudModel() {
   }, [scene]);
 
   return (
-    <Float speed={1.3} rotationIntensity={0.12} floatIntensity={0.5} floatingRange={[-0.15, 0.15]}>
+    <Float speed={0.8} rotationIntensity={0.05} floatIntensity={0.2} floatingRange={[-0.08, 0.08]}>
       <group position={[-1.3, -0.3, 0.8]}>
         <primitive object={clonedScene} scale={4.8} rotation={[0.2, 0.6, 0]} />
-        <Cloud
-          opacity={0.65}
-          speed={0.12}
-          width={6.0}
-          depth={1.8}
-          segments={12}
-          color="#FFFFFF"
-          position={[0, -0.4, -0.5]}
-        />
       </group>
     </Float>
   );
 }
 
-// 6. ATMOSPHERIC MIST
+// 6. SILKY VOLUMETRIC MIST WITH SMOOTH FADE-IN
 function HeavenlyMist() {
+  const mistRef = useRef<THREE.Group>(null!);
+
+  useFrame((state) => {
+    const time = state.clock.elapsedTime;
+    if (mistRef.current) {
+      // Smooth fade-in over the first 2.2 seconds, then gentle organic drift
+      const fadeIn = Math.min(time / 2.2, 1.0);
+      mistRef.current.position.x = Math.sin(time * 0.12) * 0.25;
+      mistRef.current.position.y = -3.2 + Math.cos(time * 0.15) * 0.08;
+
+      mistRef.current.traverse((child) => {
+        if ((child as THREE.Mesh).isMesh) {
+          const mesh = child as THREE.Mesh;
+          if (mesh.material instanceof THREE.MeshBasicMaterial) {
+            if (mesh.userData.baseOpacity === undefined) {
+              mesh.userData.baseOpacity = mesh.material.opacity;
+            }
+            mesh.material.opacity = mesh.userData.baseOpacity * fadeIn;
+          }
+        }
+      });
+    }
+  });
+
   return (
-    <group position={[0, -3.2, 1]}>
-      <Cloud
-        opacity={0.35}
-        speed={0.15}
-        width={10}
-        depth={1.5}
-        segments={14}
-        color="#F8F9F5"
-      />
+    <group ref={mistRef} position={[0, -3.2, 1]}>
+      <mesh position={[-3.0, 0, 0]} scale={[5.0, 1.4, 2.2]}>
+        <sphereGeometry args={[1, 24, 24]} />
+        <meshBasicMaterial color="#F8F9F5" transparent opacity={0.18} depthWrite={false} />
+      </mesh>
+      <mesh position={[2.2, -0.1, 0.3]} scale={[5.5, 1.6, 2.5]}>
+        <sphereGeometry args={[1, 24, 24]} />
+        <meshBasicMaterial color="#EBF4FF" transparent opacity={0.22} depthWrite={false} />
+      </mesh>
+      <mesh position={[0, 0.4, -0.6]} scale={[7.0, 2.0, 3.2]}>
+        <sphereGeometry args={[1, 24, 24]} />
+        <meshBasicMaterial color="#FFFFFF" transparent opacity={0.14} depthWrite={false} />
+      </mesh>
     </group>
   );
 }
 
-// 7. PARALLAX CAMERA RIG
+// 7. SMOOTH PARALLAX CAMERA RIG
 function CameraRig() {
   const { camera, pointer } = useThree();
 
-  useFrame(() => {
-    camera.position.x += (pointer.x * 0.5 - camera.position.x) * 0.05;
-    camera.position.y += (pointer.y * 0.35 - camera.position.y) * 0.05;
+  useFrame((state) => {
+    const time = state.clock.elapsedTime;
+    const targetZ = time < 1.8 ? THREE.MathUtils.lerp(9.5, 6.0, time / 1.8) : 6.0;
+
+    camera.position.z += (targetZ - camera.position.z) * 0.04;
+    camera.position.x += (pointer.x * 0.35 - camera.position.x) * 0.025;
+    camera.position.y += (pointer.y * 0.25 - camera.position.y) * 0.025;
     camera.lookAt(0, 0, 0);
   });
 
   return null;
 }
 
-// MAIN CANVAS ENGINE
 export default function SkyCanvas() {
   return (
-    <div className="fixed inset-0 pointer-events-none z-0 overflow-hidden">
-      <Canvas camera={{ position: [0, 0, 6], fov: 50 }} gl={{ antialias: true, alpha: true }}>
+    <div className="absolute inset-0 pointer-events-auto z-0 overflow-hidden">
+      <Canvas camera={{ position: [0, 0, 9.5], fov: 50 }} gl={{ antialias: true, alpha: true }}>
         <ambientLight intensity={2.3} color="#EBF4FF" />
         <directionalLight position={[3, 5, 3]} intensity={4.2} color="#FFF1D6" />
         <directionalLight position={[-2, 0, 2]} intensity={0.4} color="#355070" />
